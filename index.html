@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>AIクイズ道場 — ちょっとAI頑張ろうかな、なIT人へ</title>
+<meta name="description" content="4択AIクイズ。やさしい/マニアック/研究レベルの3段階。解説でしっかり学べる、IT企業人向けAIリテラシークイズ。" />
+<style>
+  :root {
+    --bg: #0c1024;
+    --bg2: #141a3a;
+    --card: #1b2350;
+    --card2: #232c63;
+    --line: #2e3873;
+    --txt: #eef1ff;
+    --muted: #9aa3d4;
+    --accent: #6c7bff;
+    --accent2: #a06bff;
+    --green: #2fd17a;
+    --green-bg: #143a2c;
+    --red: #ff5d6c;
+    --red-bg: #3a1620;
+    --gold: #ffd25e;
+    --radius: 18px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic", "Segoe UI", Roboto, sans-serif;
+    background: radial-gradient(1200px 800px at 80% -10%, #2a2065 0%, transparent 55%),
+                radial-gradient(1000px 700px at 0% 100%, #103a4a 0%, transparent 50%),
+                var(--bg);
+    color: var(--txt);
+    min-height: 100vh;
+    line-height: 1.7;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 760px; margin: 0 auto; padding: 28px 20px 80px; }
+
+  /* ヘッダー */
+  header { text-align: center; margin-bottom: 26px; }
+  .logo { font-size: 13px; letter-spacing: 3px; color: var(--accent); font-weight: 700; }
+  h1 { font-size: 30px; margin: 6px 0 8px; letter-spacing: .5px;
+       background: linear-gradient(90deg, #fff, #b9c0ff); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .tagline { color: var(--muted); font-size: 14px; }
+
+  .card {
+    background: linear-gradient(180deg, var(--card), var(--bg2));
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 24px;
+    box-shadow: 0 20px 50px -25px rgba(0,0,0,.8);
+  }
+
+  /* レベル選択 */
+  .levels { display: grid; gap: 14px; margin-top: 8px; }
+  .level-btn {
+    text-align: left; cursor: pointer; border: 1px solid var(--line);
+    background: linear-gradient(180deg, var(--card2), var(--card));
+    color: var(--txt); border-radius: 16px; padding: 18px 20px;
+    display: flex; align-items: center; gap: 16px; transition: .18s;
+  }
+  .level-btn:hover { transform: translateY(-2px); border-color: var(--accent); box-shadow: 0 12px 30px -18px var(--accent); }
+  .level-emoji { font-size: 34px; line-height: 1; }
+  .level-meta h3 { font-size: 18px; margin-bottom: 3px; }
+  .level-meta p { color: var(--muted); font-size: 13px; }
+  .level-tag { margin-left: auto; font-size: 12px; color: var(--accent); white-space: nowrap; }
+
+  .intro-note { margin-top: 18px; font-size: 13px; color: var(--muted); text-align: center; }
+
+  /* クイズ画面 */
+  .topbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; font-size: 13px; color: var(--muted); }
+  .topbar .lvl { color: var(--accent); font-weight: 700; }
+  .progress { height: 8px; background: #11163a; border-radius: 99px; overflow: hidden; margin-bottom: 22px; border: 1px solid var(--line); }
+  .progress > i { display: block; height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent2)); transition: width .35s; }
+
+  .qnum { font-size: 13px; color: var(--accent); font-weight: 700; letter-spacing: 1px; }
+  .qtext { font-size: 20px; font-weight: 700; margin: 8px 0 22px; line-height: 1.55; }
+
+  .choices { display: grid; gap: 12px; }
+  .choice {
+    cursor: pointer; border: 1.5px solid var(--line); border-radius: 14px;
+    padding: 15px 18px; background: var(--card2); color: var(--txt);
+    font-size: 15.5px; text-align: left; transition: .15s; display: flex; gap: 12px; align-items: flex-start;
+  }
+  .choice .mark { flex: 0 0 26px; height: 26px; border-radius: 8px; background: #313c82;
+    display: grid; place-items: center; font-weight: 800; font-size: 14px; color: var(--accent); }
+  .choice:hover:not(:disabled) { border-color: var(--accent); background: #2a3470; }
+  .choice:disabled { cursor: default; }
+  .choice.correct { border-color: var(--green); background: var(--green-bg); }
+  .choice.correct .mark { background: var(--green); color: #042; }
+  .choice.wrong { border-color: var(--red); background: var(--red-bg); }
+  .choice.wrong .mark { background: var(--red); color: #400; }
+  .choice.dim { opacity: .5; }
+
+  /* 解説 */
+  .explain { margin-top: 18px; border-radius: 14px; padding: 18px; border: 1px solid var(--line); background: #10173a; display: none; }
+  .explain.show { display: block; animation: fade .3s; }
+  @keyframes fade { from { opacity: 0; transform: translateY(6px);} to { opacity: 1; transform: none; } }
+  .verdict { font-weight: 800; font-size: 16px; margin-bottom: 8px; display: flex; align-items: center; gap: 8px; }
+  .verdict.ok { color: var(--green); }
+  .verdict.ng { color: var(--red); }
+  .explain h4 { font-size: 13px; color: var(--gold); letter-spacing: 1px; margin-bottom: 6px; }
+  .explain p { font-size: 14.5px; color: #dde2ff; }
+
+  .nav { margin-top: 20px; display: flex; justify-content: flex-end; }
+  .btn {
+    cursor: pointer; border: none; border-radius: 12px; padding: 13px 26px; font-size: 15px; font-weight: 700;
+    background: linear-gradient(90deg, var(--accent), var(--accent2)); color: #fff; transition: .15s;
+  }
+  .btn:hover { transform: translateY(-1px); box-shadow: 0 10px 24px -12px var(--accent); }
+  .btn.ghost { background: transparent; border: 1px solid var(--line); color: var(--muted); }
+  .btn:disabled { opacity: .4; cursor: not-allowed; transform: none; box-shadow: none; }
+
+  /* 結果 */
+  .result { text-align: center; }
+  .score-ring { font-size: 56px; font-weight: 900; margin: 6px 0;
+    background: linear-gradient(90deg, var(--gold), var(--accent2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .score-sub { color: var(--muted); margin-bottom: 6px; }
+  .rank { display: inline-block; margin: 14px 0; padding: 8px 18px; border-radius: 99px; border: 1px solid var(--gold); color: var(--gold); font-weight: 800; }
+  .result-actions { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-top: 20px; }
+  .review { text-align: left; margin-top: 26px; display: grid; gap: 10px; }
+  .review-item { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; background: #10173a; font-size: 14px; }
+  .review-item .rq { font-weight: 700; margin-bottom: 4px; }
+  .review-item .ra { color: var(--muted); font-size: 13px; }
+  .review-item.ok { border-left: 4px solid var(--green); }
+  .review-item.ng { border-left: 4px solid var(--red); }
+
+  footer { text-align: center; color: var(--muted); font-size: 12px; margin-top: 30px; }
+  footer a { color: var(--accent); text-decoration: none; }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">◆ AI QUIZ DOJO ◆</div>
+    <h1>AIクイズ道場</h1>
+    <p class="tagline">「ちょっとAI頑張ろうかな」なIT企業人のための4択クイズ</p>
+  </header>
+
+  <!-- スタート / レベル選択 -->
+  <section id="screen-start" class="card">
+    <h2 style="font-size:18px;margin-bottom:6px;">難易度を選んでスタート</h2>
+    <p style="color:var(--muted);font-size:14px;margin-bottom:16px;">各レベル全10問・4択。1問ごとに「なぜそうなるか」をしっかり解説します。</p>
+    <div class="levels" id="levels"></div>
+    <p class="intro-note">💡 まちがえても大丈夫。解説を読むのがいちばんの勉強です。</p>
+  </section>
+
+  <!-- クイズ -->
+  <section id="screen-quiz" class="card hidden">
+    <div class="topbar">
+      <span class="lvl" id="quiz-lvl"></span>
+      <span id="quiz-count"></span>
+    </div>
+    <div class="progress"><i id="progress-bar" style="width:0%"></i></div>
+
+    <div class="qnum" id="qnum"></div>
+    <div class="qtext" id="qtext"></div>
+    <div class="choices" id="choices"></div>
+
+    <div class="explain" id="explain">
+      <div class="verdict" id="verdict"></div>
+      <h4>かいせつ</h4>
+      <p id="explain-text"></p>
+    </div>
+
+    <div class="nav">
+      <button class="btn" id="next-btn" disabled>次へ ▶</button>
+    </div>
+  </section>
+
+  <!-- 結果 -->
+  <section id="screen-result" class="card result hidden">
+    <h2 style="font-size:18px;">結果発表</h2>
+    <div class="score-ring" id="final-score"></div>
+    <div class="score-sub" id="final-sub"></div>
+    <div class="rank" id="final-rank"></div>
+    <div class="result-actions">
+      <button class="btn" id="retry-btn">もう一度同じレベル</button>
+      <button class="btn ghost" id="home-btn">レベル選択へ戻る</button>
+    </div>
+    <div class="review" id="review"></div>
+  </section>
+
+  <footer>
+    解説重視のAIリテラシークイズ。間違いの指摘・問題追加の歓迎 🙌<br/>
+    <span id="repo-link"></span>
+  </footer>
+</div>
+
+<script src="questions.js"></script>
+<script>
+  const $ = (id) => document.getElementById(id);
+  const screens = { start: $("screen-start"), quiz: $("screen-quiz"), result: $("screen-result") };
+  function show(name) { Object.entries(screens).forEach(([k, el]) => el.classList.toggle("hidden", k !== name)); window.scrollTo({top:0,behavior:"smooth"}); }
+
+  let state = { key: null, idx: 0, score: 0, answered: false, log: [] };
+
+  // レベル選択ボタン生成
+  const levelEl = $("levels");
+  Object.entries(QUIZ).forEach(([key, lv]) => {
+    const b = document.createElement("button");
+    b.className = "level-btn";
+    b.innerHTML = `
+      <span class="level-emoji">${lv.emoji}</span>
+      <span class="level-meta"><h3>${lv.label}</h3><p>${lv.desc}</p></span>
+      <span class="level-tag">全${lv.questions.length}問 ▶</span>`;
+    b.onclick = () => startQuiz(key);
+    levelEl.appendChild(b);
+  });
+
+  function startQuiz(key) {
+    state = { key, idx: 0, score: 0, answered: false, log: [] };
+    $("quiz-lvl").textContent = QUIZ[key].emoji + " " + QUIZ[key].label;
+    show("quiz");
+    renderQuestion();
+  }
+
+  function renderQuestion() {
+    const lv = QUIZ[state.key];
+    const q = lv.questions[state.idx];
+    state.answered = false;
+
+    $("quiz-count").textContent = `${state.idx + 1} / ${lv.questions.length}`;
+    $("progress-bar").style.width = (state.idx / lv.questions.length) * 100 + "%";
+    $("qnum").textContent = `Q${state.idx + 1}`;
+    $("qtext").textContent = q.q;
+
+    const labels = ["A", "B", "C", "D"];
+    const cc = $("choices");
+    cc.innerHTML = "";
+    q.choices.forEach((c, i) => {
+      const btn = document.createElement("button");
+      btn.className = "choice";
+      btn.innerHTML = `<span class="mark">${labels[i]}</span><span>${c}</span>`;
+      btn.onclick = () => selectAnswer(i);
+      cc.appendChild(btn);
+    });
+
+    $("explain").classList.remove("show");
+    const nb = $("next-btn");
+    nb.disabled = true;
+    nb.textContent = state.idx === lv.questions.length - 1 ? "結果を見る 🏁" : "次へ ▶";
+  }
+
+  function selectAnswer(i) {
+    if (state.answered) return;
+    state.answered = true;
+    const lv = QUIZ[state.key];
+    const q = lv.questions[state.idx];
+    const correct = q.answer;
+    const isOk = i === correct;
+    if (isOk) state.score++;
+    state.log.push({ q: q.q, correct, picked: i, choices: q.choices, ok: isOk });
+
+    const btns = $("choices").querySelectorAll(".choice");
+    btns.forEach((b, idx) => {
+      b.disabled = true;
+      if (idx === correct) b.classList.add("correct");
+      else if (idx === i) b.classList.add("wrong");
+      else b.classList.add("dim");
+    });
+
+    const v = $("verdict");
+    v.className = "verdict " + (isOk ? "ok" : "ng");
+    v.textContent = isOk ? "⭕ 正解！" : "❌ 不正解… 正解は " + ["A","B","C","D"][correct];
+    $("explain-text").textContent = q.explain;
+    $("explain").classList.add("show");
+    $("next-btn").disabled = false;
+  }
+
+  $("next-btn").onclick = () => {
+    const lv = QUIZ[state.key];
+    if (state.idx < lv.questions.length - 1) { state.idx++; renderQuestion(); }
+    else showResult();
+  };
+
+  function showResult() {
+    const lv = QUIZ[state.key];
+    const total = lv.questions.length;
+    const s = state.score;
+    const pct = Math.round((s / total) * 100);
+    $("final-score").textContent = `${s} / ${total}`;
+    $("final-sub").textContent = `正答率 ${pct}%（${lv.emoji} ${lv.label}）`;
+
+    let rank;
+    if (pct === 100) rank = "🏆 パーフェクト！AI師範代";
+    else if (pct >= 80) rank = "🌟 達人級 — もう余裕ですね";
+    else if (pct >= 60) rank = "👍 いい線。解説で穴を埋めよう";
+    else if (pct >= 40) rank = "📚 伸びしろの宝庫。解説必読";
+    else rank = "🔰 ここからがスタート！";
+    $("final-rank").textContent = rank;
+
+    const rv = $("review");
+    rv.innerHTML = "<h3 style='font-size:15px;margin-bottom:6px;'>ふりかえり</h3>";
+    state.log.forEach((l, i) => {
+      const item = document.createElement("div");
+      item.className = "review-item " + (l.ok ? "ok" : "ng");
+      const L = ["A","B","C","D"];
+      item.innerHTML = `<div class="rq">${l.ok ? "⭕" : "❌"} Q${i+1}. ${l.q}</div>
+        <div class="ra">正解: ${L[l.correct]}. ${l.choices[l.correct]}${l.ok ? "" : `　／　あなた: ${L[l.picked]}. ${l.choices[l.picked]}`}</div>`;
+      rv.appendChild(item);
+    });
+    show("result");
+  }
+
+  $("retry-btn").onclick = () => startQuiz(state.key);
+  $("home-btn").onclick = () => show("start");
+</script>
+</body>
+</html>
